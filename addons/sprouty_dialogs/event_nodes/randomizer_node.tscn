@@ -32,13 +32,13 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">
 
 [node name="RandomizerNode" type="GraphNode" unique_id=2009562014]
 custom_minimum_size = Vector2(200, 0)
-offset_right = 200.0
-offset_bottom = 154.0
+offset_right = 205.0
+offset_bottom = 159.0
 size_flags_vertical = 3
 theme = ExtResource("1_7g8do")
 theme_override_styles/titlebar = SubResource("StyleBoxFlat_27j17")
 theme_override_styles/titlebar_selected = SubResource("StyleBoxFlat_unk2h")
-position_offset = Vector2(0, 0.26000005)
+position_offset = Vector2(0, 0.28000003)
 resizable = true
 title = "Randomizer Node"
 slot/0/left_enabled = true
@@ -62,6 +62,7 @@ slot/1/draw_stylebox = true
 script = ExtResource("2_m2u17")
 node_color = Color(0.22352941, 0.44705883, 1, 1)
 node_icon = ExtResource("3_7g8do")
+node_list_index = 9
 
 [node name="ProbabilityContainer" parent="." unique_id=821032443 instance=ExtResource("4_27j17")]
 layout_mode = 2
