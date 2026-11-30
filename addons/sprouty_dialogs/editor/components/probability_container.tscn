@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://djme5mcc2qf4k" path="res://addons/sprouty_dialogs/editor/components/scripts/probability_container.gd" id="1_qdr61"]
 
-[sub_resource type="DPITexture" id="DPITexture_pycqs"]
+[sub_resource type="DPITexture" id="DPITexture_mgj6j"]
 _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\"><path fill=\"#ff5d5d\" d=\"M2 1v8.586l1.293-1.293a1 1 0 0 1 1.414 0L7 10.587l2.293-2.293a1 1 0 0 1 1.414 0L13 10.586l1-1V6H9V1H2zm8 0v4h4zm-6 9.414-2 2V15h12v-2.586l-.293.293a1 1 0 0 1-1.414 0L10 10.414l-2.293 2.293a1 1 0 0 1-1.414 0L4 10.414z\"/></svg>
 "
 
@@ -14,15 +14,15 @@ script = ExtResource("1_qdr61")
 [node name="Header" type="HBoxContainer" parent="." unique_id=1675980519]
 layout_mode = 2
 
-[node name="ProbabilityLabel" type="Label" parent="Header" unique_id=1295292136]
+[node name="OptionLabel" type="Label" parent="Header" unique_id=1295292136]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Probability #1"
+text = "Option #1"
 
 [node name="RemoveButton" type="Button" parent="Header" unique_id=106070480]
 visible = false
 layout_mode = 2
-icon = SubResource("DPITexture_pycqs")
+icon = SubResource("DPITexture_mgj6j")
 flat = true
 
 [node name="Field" type="HBoxContainer" parent="." unique_id=1500637794]
@@ -30,15 +30,16 @@ layout_mode = 2
 
 [node name="LockToggle" type="Button" parent="Field" unique_id=1235549672]
 layout_mode = 2
-tooltip_text = "Lock/unlock editing of the probability value. 
-If locked, the probability is automatically calculated based on the number of slots."
+tooltip_text = "Enable/disable editing of the probability value. 
+If disable, the probability is automatically calculated based on the number of slots."
 toggle_mode = true
-icon = SubResource("DPITexture_pycqs")
+icon = SubResource("DPITexture_mgj6j")
 flat = true
 
 [node name="ProbabilityValue" type="SpinBox" parent="Field" unique_id=489098522]
 layout_mode = 2
 size_flags_horizontal = 3
+step = 0.01
 editable = false
 suffix = "%"
 

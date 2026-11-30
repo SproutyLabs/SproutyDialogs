@@ -34,12 +34,12 @@ _source = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"16\" height=\"16\">
 [node name="RandomizerNode" type="GraphNode" unique_id=2009562014]
 custom_minimum_size = Vector2(200, 0)
 offset_right = 205.0
-offset_bottom = 239.0
+offset_bottom = 270.0
 size_flags_vertical = 3
 theme = ExtResource("1_7g8do")
 theme_override_styles/titlebar = SubResource("StyleBoxFlat_unk2h")
 theme_override_styles/titlebar_selected = SubResource("StyleBoxFlat_pycqs")
-position_offset = Vector2(0, 0.32999998)
+position_offset = Vector2(0, 0.39999992)
 resizable = true
 title = "Randomizer Node"
 slot/0/left_enabled = true
@@ -95,11 +95,18 @@ flat = true
 
 [node name="Content" type="VBoxContainer" parent="Settings" unique_id=2050468467]
 layout_mode = 2
+theme_override_constants/separation = 0
 
 [node name="RepeatToggle" type="CheckButton" parent="Settings/Content" unique_id=1113145640]
 layout_mode = 2
-tooltip_text = "If enabled, selections will be made in order of probability (from highest to lowest), without duplicates, until all options have been selected"
+tooltip_text = "If enabled, selections will never be repeated in the next run until all selections have been completed.
+(This doesn't work in the editor preview because the player restarts every time)"
 text = "No repeat"
+
+[node name="RoundRobinToggle" type="CheckButton" parent="Settings/Content" unique_id=1349328511]
+layout_mode = 2
+tooltip_text = "If enabled, selections will be made in position order, rather than randomly."
+text = "Round-robin"
 
 [node name="HSeparator" type="HSeparator" parent="Settings" unique_id=2118153427]
 layout_mode = 2
@@ -107,7 +114,7 @@ layout_mode = 2
 [node name="ProbabilityContainer_1" parent="." unique_id=821032443 instance=ExtResource("4_27j17")]
 layout_mode = 2
 
-[node name="AddSlotButton" type="Button" parent="." unique_id=1720163507]
+[node name="AddOptionButton" type="Button" parent="." unique_id=1720163507]
 layout_mode = 2
-text = "Add Slot"
+text = "Add Option"
 icon = SubResource("DPITexture_mgj6j")
