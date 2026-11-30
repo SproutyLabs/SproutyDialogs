@@ -10,6 +10,11 @@ extends SproutyDialogsBaseNode
 ## Probability container template
 @onready var _probability_scene := preload("res://addons/sprouty_dialogs/editor/components/probability_container.tscn")
 
+## Repeat toggle button
+@onready var _repeat_toggle: CheckButton = $Settings/Content/RepeatToggle
+## Expand setting button
+@onready var _expand_settings_button: Button = $Settings/Header/ExpandSettingsButton
+
 ## First slot container
 var _first_slot: EditorSproutyDialogsProbabilityContainer
 
@@ -18,33 +23,54 @@ var _displaying_error: bool = false
 ## Error alert to show when the locked probabilities exceed 100%
 var _probability_error_alert: EditorSproutyDialogsAlert
 
+## Collapse/Expand icons
+var _collapse_up_icon = preload("res://addons/sprouty_dialogs/editor/icons/interactable/collapse-up.svg")
+var _collapse_down_icon = preload("res://addons/sprouty_dialogs/editor/icons/interactable/collapse-down.svg")
+
 
 func _ready():
 	super()
+	tree_exiting.connect(_on_tree_exiting)
+	_expand_settings_button.toggled.connect(_on_expand_settings_button_toggled)
+	_repeat_toggle.toggled.connect(_on_repeat_button_toggled)
 	$AddSlotButton.pressed.connect(_on_add_slot_button_pressed)
 	$AddSlotButton.icon = get_theme_icon("Add", "EditorIcons")
-	if not get_child(0) is EditorSproutyDialogsProbabilityContainer:
+	
+	# The settings section is the first child, so the probability slots start at index 1
+	var probability_slots: Array[EditorSproutyDialogsProbabilityContainer] = []
+	for child in get_children():
+		if child is EditorSproutyDialogsProbabilityContainer:
+			probability_slots.append(child)
+	if probability_slots.is_empty():
 		_first_slot = _add_new_slot() # Add the first slot
 	else:
-		_first_slot = get_child(0) as EditorSproutyDialogsProbabilityContainer
-		_setup_slot(_first_slot)
+		for slot in probability_slots:
+			slot.update_slot_index(slot.get_index())
+			_setup_slot(slot)
+		_first_slot = probability_slots[0]
 		_update_probabilities()
-	set_slot(0, true, 0, Color.WHITE, true, 0, Color.WHITE)
-	tree_exiting.connect(_on_tree_exiting)
+	
+	# Configure the ports: input on the settings row, outputs on the probability slots
+	for child in get_children():
+		var is_probability_slot := child is EditorSproutyDialogsProbabilityContainer
+		set_slot(child.get_index(), false, 0, Color.WHITE, is_probability_slot, 0, Color.WHITE)
+	set_slot(0, true, 0, Color.WHITE, false, 0, Color.WHITE)
 
 
 #region === Node Data ==========================================================
 
 func get_data() -> Dictionary:
 	var dict := {}
-	var connections: Array = get_parent().get_node_connections(name) if get_parent() and get_parent().has_method("get_node_connections") else []
+	var to_nodes := get_output_connections()
 
 	dict[name.to_snake_case()] = {
 		"node_type": node_type,
 		"node_index": node_index,
 		"probabilities": [],
 		"lock_states": [],
-		"to_node": get_output_connections(),
+		"no_repeat": _repeat_toggle.button_pressed,
+		"settings_expanded": _expand_settings_button.button_pressed,
+		"to_node": to_nodes,
 		"to_dialog": to_dialog,
 		"offset": position_offset.round(),
 		"size": size.round()
@@ -53,8 +79,8 @@ func get_data() -> Dictionary:
 	
 	for child in get_children():
 		if child is EditorSproutyDialogsProbabilityContainer:
-			data["probabilities"].insert(child.slot_index, child.get_probability_value())
-			data["lock_states"].insert(child.slot_index, child.get_lock_state())
+			data["probabilities"].append(child.get_probability_value())
+			data["lock_states"].append(child.get_lock_state())
 	
 	return dict
 
@@ -62,12 +88,14 @@ func get_data() -> Dictionary:
 func set_data(dict: Dictionary) -> void:
 	node_type = dict["node_type"]
 	node_index = dict["node_index"]
-	to_node = dict["to_node"]
+	to_node = dict["to_node"].duplicate()
 	to_dialog = dict.get("to_dialog", "")
 	position_offset = dict["offset"]
 	size = dict["size"]
 
 	load_probability_slots(dict["probabilities"], dict["lock_states"])
+	_expand_settings_button.button_pressed = dict.get("settings_expanded", false)
+	_repeat_toggle.button_pressed = dict.get("no_repeat", false)
 
 #endregion
 
@@ -97,7 +125,7 @@ func _setup_slot(slot: EditorSproutyDialogsProbabilityContainer) -> void:
 	slot.undo_redo = undo_redo
 	slot.probability_changed.connect(_on_probability_value_changed)
 	slot.lock_toggled.connect(_on_lock_toggled)
-	slot.slot_removed.connect(_on_option_removed)
+	slot.slot_removed.connect(_on_slot_removed)
 	slot.modified.connect(modified.emit)
 	slot.resized.connect(_on_slot_resized)
 
@@ -115,7 +143,7 @@ func _add_new_slot(update_probabilities: bool = true) -> EditorSproutyDialogsPro
 	
 	add_child(new_slot, true)
 	move_child(new_slot, slot_index)
-	new_slot.update_option_index(slot_index)
+	new_slot.update_slot_index(slot_index)
 	
 	# Add slot to connect the option
 	set_slot(slot_index, false, 0, Color.WHITE, true, 0, Color.WHITE)
@@ -129,24 +157,24 @@ func _add_slot_at_index(index: int, new_slot: EditorSproutyDialogsProbabilityCon
 		update_probabilities: bool = true) -> void:
 	add_child(new_slot, true)
 	move_child(new_slot, index)
-	new_slot.update_option_index(index)
+	new_slot.update_slot_index(index)
 
 	# Add a new slot
 	set_slot(get_child_count() - 2, false, 0, Color.WHITE, true, 0, Color.WHITE)
 
-	# Update the following options to the new one, by moving them downwards
-	var options = get_children().filter(func(c): return c is EditorSproutyDialogsProbabilityContainer)
-	options.reverse()
+	# Update the following slots to the new one, by moving them downwards
+	var slots = get_children().filter(func(c): return c is EditorSproutyDialogsProbabilityContainer)
+	slots.reverse()
 	var parent = get_parent()
-	for option in options:
-		if option.get_index() > index:
-			option.update_option_index(option.get_index())
+	for slot in slots:
+		if slot.get_index() >= index:
+			slot.update_slot_index(slot.get_index())
 			if parent and parent.has_method("get_node_output_connections"):
 				# Get the connections on previous port and move them to current port
-				var prev_connections = parent.get_node_output_connections(name, option.get_index() - 1)
-				parent.disconnect_node_on_port(name, option.get_index() - 1) # Remove old connections
+				var prev_connections = parent.get_node_output_connections(name, slot.get_index() - 1)
+				parent.disconnect_node_on_port(name, slot.get_index() - 1) # Remove old connections
 				for connection in prev_connections: # Update to new connections
-					parent.connect_node(name, option.get_index(),
+					parent.connect_node(name, slot.get_index(),
 						connection["to_node"], connection["to_port"])
 
 	_on_resized() # Resize container vertically
@@ -154,19 +182,19 @@ func _add_slot_at_index(index: int, new_slot: EditorSproutyDialogsProbabilityCon
 		_update_probabilities()
 
 
-## Remove an option at a given index
+## Remove a slot at a given index
 func _remove_slot(index: int, update_probabilities: bool = true) -> void:
 	var parent = get_parent()
 	for child in get_children():
 		# Update the following slots to the removed one, by moving them upwards
 		if child is EditorSproutyDialogsProbabilityContainer and child.get_index() >= index:
-			child.update_option_index(child.get_index() - 1)
+			child.update_slot_index(child.get_index())
 			if parent and parent.has_method("get_node_output_connections"):
 				# Get the connections on next port and move them to current port
-				var next_connections = parent.get_node_output_connections(name, child.get_index() + 1)
-				parent.disconnect_node_on_port(name, child.get_index()) # Remove old connections
+				var next_connections = parent.get_node_output_connections(name, child.get_index())
+				parent.disconnect_node_on_port(name, child.get_index() - 1) # Remove old connections
 				for connection in next_connections: # Update to new connections
-					parent.connect_node(name, child.get_index(),
+					parent.connect_node(name, child.get_index() - 1,
 						connection["to_node"], connection["to_port"])
 	
 	remove_child(get_child(index))
@@ -178,7 +206,7 @@ func _remove_slot(index: int, update_probabilities: bool = true) -> void:
 		_update_probabilities()
 
 
-## Handle when the add option button is pressed
+## Handle when the add slot button is pressed
 func _on_add_slot_button_pressed() -> void:
 	_add_new_slot()
 	modified.emit(true)
@@ -193,10 +221,10 @@ func _on_add_slot_button_pressed() -> void:
 	# ----------------------------------------------------------------------
 
 
-## Handle when an option is removed
-func _on_option_removed(index: int) -> void:
+## Handle when an slot is removed
+func _on_slot_removed(index: int) -> void:
 	var parent = get_parent()
-	var temp_connections = parent.get_node_output_connections(name, index) if parent and parent.has_method("get_node_output_connections") else []
+	var temp_connections = parent.get_node_output_connections(name, index - 1) if parent and parent.has_method("get_node_output_connections") else []
 	var temp_node = get_child(index)
 	_remove_slot(index)
 	modified.emit(true)
@@ -206,7 +234,7 @@ func _on_option_removed(index: int) -> void:
 	undo_redo.add_do_method(self, "_remove_slot", index)
 	undo_redo.add_undo_method(self, "_add_slot_at_index", index, temp_node)
 	if temp_connections.size() > 0 and parent != null: # Restore connections if there were any
-		undo_redo.add_undo_method(parent, "connect_node", name, index,
+		undo_redo.add_undo_method(parent, "connect_node", name, index - 1,
 				temp_connections[0]["to_node"], temp_connections[0]["to_port"])
 	
 	undo_redo.add_do_method(self, "emit_signal", "modified", true)
@@ -221,9 +249,23 @@ func _on_probability_value_changed(_value: float) -> void:
 
 
 ## Handle when a slot lock toggle changes
-func _on_lock_toggled(_locked: bool) -> void:
+func _on_lock_toggled(locked: bool, slot: EditorSproutyDialogsProbabilityContainer) -> void:
+	var temp_value = slot.get_probability_value()
 	_update_probabilities()
 	modified.emit(true)
+
+	# --- UndoRedo ---------------------------------------------------------
+	undo_redo.create_action("Toggle Probability Lock")
+	undo_redo.add_do_method(slot, "set_lock_state", locked)
+	undo_redo.add_undo_method(slot, "set_lock_state", not locked)
+	undo_redo.add_do_method(slot, "set_probability_value", slot.get_probability_value())
+	undo_redo.add_undo_method(slot, "set_probability_value", temp_value)
+	undo_redo.add_do_method(self, "_update_probabilities")
+	undo_redo.add_undo_method(self, "_update_probabilities")
+	undo_redo.add_do_method(self, "emit_signal", "modified", true)
+	undo_redo.add_undo_method(self, "emit_signal", "modified", false)
+	undo_redo.commit_action(false)
+	# ----------------------------------------------------------------------
 
 
 ## Calculate and update the probabilities of the unlocked slots
@@ -303,3 +345,27 @@ func _on_tree_exiting() -> void:
 			and _probability_error_alert:
 		parent.alerts.hide_alert(_probability_error_alert)
 	_probability_error_alert = null
+
+
+## Handle the expand settings button pressed signal
+func _on_expand_settings_button_toggled(toggled_on: bool) -> void:
+	$Settings/Content.visible = toggled_on
+	if toggled_on:
+		_expand_settings_button.icon = _collapse_up_icon
+	else:
+		_expand_settings_button.icon = _collapse_down_icon
+	_on_resized()
+
+
+## Handle when the repeat button is toggled
+func _on_repeat_button_toggled(toggled_on: bool) -> void:
+	modified.emit(true)
+
+	# --- UndoRedo ---------------------------------------------------------
+	undo_redo.create_action("Toggle Repeat Setting")
+	undo_redo.add_do_method(_repeat_toggle, "set_pressed_no_signal", toggled_on)
+	undo_redo.add_undo_method(_repeat_toggle, "set_pressed_no_signal", not toggled_on)
+	undo_redo.add_do_method(self, "emit_signal", "modified", true)
+	undo_redo.add_undo_method(self, "emit_signal", "modified", false)
+	undo_redo.commit_action(false)
+	# ----------------------------------------------------------------------

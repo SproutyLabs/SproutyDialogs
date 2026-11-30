@@ -30,6 +30,8 @@ layout_mode = 2
 
 [node name="LockToggle" type="Button" parent="Field" unique_id=1235549672]
 layout_mode = 2
+tooltip_text = "Lock/unlock editing of the probability value. 
+If locked, the probability is automatically calculated based on the number of slots."
 toggle_mode = true
 icon = SubResource("DPITexture_pycqs")
 flat = true
