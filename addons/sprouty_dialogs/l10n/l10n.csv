@@ -84,6 +84,8 @@ Set Variable Node,Editor -> Dialogue Panel -> Toolbar,Set Variable Node,设置�
 Call Method Node,Editor -> Dialogue Panel -> Toolbar,Call Method Node,调用方法节点
 Signal Node,Editor -> Dialogue Panel -> Toolbar,Signal Node,信号节点
 Wait Node,Editor -> Dialogue Panel -> Toolbar,Wait Node,等待节点
+Jump To Node,Editor -> Dialogue Panel -> Toolbar,Jump To Node,跳转到节点
+Randomizer Node,Editor -> Dialogue Panel -> Toolbar,Randomizer Node,随机节点
 Comment Node,Editor -> Dialogue Panel -> Toolbar,Comment Node,注释节点
 Remove selected node(s),Editor -> Dialogue Panel -> Toolbar,Remove selected node(s),删除选中的节点
 Duplicate selected node(s),Editor -> Dialogue Panel -> Toolbar,Duplicate selected node(s),复制选中的节点
@@ -339,6 +341,7 @@ Text,Editor -> Settings Panel -> Tab Bar,Text,文本
 Translation,Editor -> Settings Panel -> Tab Bar,Translation,翻译
 Input,Editor -> Settings Panel -> General Panel,Input,输入
 Continue input action,Editor -> Settings Panel -> General Panel,Continue input action,继续输入操作
+Save only Sprouty's resources on Ctrl+S/Cmd+S,Editor -> Settings Panel -> General Panel,Save only Sprouty's resources on Ctrl+S/Cmd+S,按 Ctrl+S/Cmd+S 时仅保存 Sprouty 的资源
 Defaults,Editor -> Settings Panel -> General Panel,Defaults,默认
 Default dialog box,Editor -> Settings Panel -> General Panel,Default dialog box,默认对话框
 Default portrait scene,Editor -> Settings Panel -> General Panel,Default portrait scene,默认头像场景
@@ -353,6 +356,13 @@ Custom event interpreter,Editor -> Settings Panel -> General Panel,Custom event 
 Select a file...,Editor -> Settings Panel -> General Panel -> Custom Event Interpreter,Select a file...,选择文件...
 Input action...,Editor -> Settings Panel -> General Panel,Input action...,输入操作...
 The input action that allows the dialog to continue.,Editor -> Settings Panel -> General Panel,The input action that allows the dialog to continue.,允许对话继续的输入操作。
+"If enabled, pressing Ctrl+S/Cmd+S while the plugin editor is open will save only the Sprouty resources.
+The current scene and other open resources in Godot will not be saved.
+Otherwise, all open resources will be saved.",Editor -> Settings Panel -> General Panel,"If enabled, pressing Ctrl+S/Cmd+S while the plugin editor is open will save only the Sprouty resources.
+The current scene and other open resources in Godot will not be saved.
+Otherwise, all open resources will be saved.","启用后，在插件编辑器打开时按 Ctrl+S/Cmd+S 将仅保存 Sprouty 资源。
+当前场景和 Godot 中的其他已打开资源不会被保存。
+否则，将保存所有已打开的资源。"
 "Default dialog box that will be displayed when no character is selected.
 It will also be used as a template when creating a new dialog box for a character.
 
@@ -382,7 +392,7 @@ if the portrait parent is not overriden.","默认头像画布层的绘制顺序�
 Enable/disable the use of custom event nodes.,Editor -> Settings Panel -> General Panel,Enable/disable the use of custom event nodes.,启用/禁用自定义事件节点的使用。
 Path to the directory where you have your custom event nodes (.tscn files).,Editor -> Settings Panel -> General Panel,Path to the directory where you have your custom event nodes (.tscn files).,自定义事件节点（.tscn 文件）所在的目录路径。
 [color=tomato]Please select a valid directory for the custom event nodes.,Editor -> Settings Panel -> General Panel,[color=tomato]Please select a valid directory for the custom event nodes.,[color=tomato]请选择一个有效的目录来存放自定义事件节点。
-[color=tomato]Please select a valid script (.gd) that extends the SproutyDialogsEventInterpreter class.,Editor -> Settings Panel -> General Panel,[color=tomato]Please select a valid script (.gd) that extends the SproutyDialogsEventInterpreter class.,
+[color=tomato]Please select a valid script (.gd) that extends the SproutyDialogsEventInterpreter class.,Editor -> Settings Panel -> General Panel,[color=tomato]Please select a valid script (.gd) that extends the SproutyDialogsEventInterpreter class.,[color=tomato]请选择一个继承 SproutyDialogsEventInterpreter 类的有效脚本（.gd）。
 "Path to the custom event interpreter script file (.gd) 
 that extends from the SproutyDialogsEventInterpreter class.
 Where you define the process methods to run your custom event nodes.",Editor -> Settings Panel -> General Panel,"Path to the custom event interpreter script file (.gd) 
@@ -401,6 +411,8 @@ Skip Text Reveal,Editor -> Settings Panel -> Text Panel,Skip Text Reveal,跳过�
 Allow skip text reveal,Editor -> Settings Panel -> Text Panel,Allow skip text reveal,允许跳过文本显示动画
 Can skip delay,Editor -> Settings Panel -> Text Panel,Can skip delay,允许跳过延迟
 Skip continue delay,Editor -> Settings Panel -> Text Panel,Skip continue delay,跳过对话继续的延迟
+Enabled at the start,Editor -> Settings Panel -> Text Panel,Enabled at the start,游戏开始时启用
+Default advance delay,Editor -> Settings Panel -> Text Panel,Default advance delay,默认推进延迟
 "Time in seconds that the text takes to reveal each character. 
 The higher the number, the longer it will take to reveal the next character.",Editor -> Settings Panel -> Text Panel,"Time in seconds that the text takes to reveal each character. 
 The higher the number, the longer it will take to reveal the next character.","文本显示每个字符所需的时间（秒）。
@@ -421,6 +433,11 @@ This is necessary to prevent the entire text from being skipped.",Editor -> Sett
 This is necessary to prevent the entire text from being skipped.","两次跳过操作之间的最小间隔时间（秒）。
 用于防止连续跳过导致整段文本被略过。"
 Time in seconds during which you must wait for the dialogue to continue after skipping the text reveal.,Editor -> Settings Panel -> Text Panel,Time in seconds during which you must wait for the dialogue to continue after skipping the text reveal.,跳过文字显示动画后，等待对话继续的时间（秒）
+"Enable auto-advance at the game start.
+This allows to automatically progress the dialogue without wait for user input.",Editor -> Settings Panel -> Text Panel,"Enable auto-advance at the game start.
+This allows to automatically progress the dialogue without wait for user input.","在游戏开始时启用自动推进。
+这使对话无需等待用户输入即可自动推进。"
+Time in seconds to wait before advance to the next dialog/event.,Editor -> Settings Panel -> Text Panel,Time in seconds to wait before advance to the next dialog/event.,推进到下一个对话或事件前等待的秒数。
 Enable translations,Editor -> Settings Panel -> Translation Panel,Enable translations,启用翻译
 Use CSV files,Editor -> Settings Panel -> Translation Panel,Use CSV files,使用 CSV 文件
 [color=tomato]Please select a valid directory for the CSV files.,Editor -> Settings Panel -> Translation Panel,[color=tomato]Please select a valid directory for the CSV files.,[color=tomato]请选择一个有效的目录来存放 CSV 文件。
@@ -502,4 +519,18 @@ Close Dialog Box,Event Node -> Wait Node,Close Dialog Box,关闭对话框
 Otherwise, the dialog box will remain visible while waiting.",Event Node -> Wait Node,"If true, the dialog box will close while waiting.
 Otherwise, the dialog box will remain visible while waiting.","如果为真，对话框将在等待期间关闭。
 否则，对话框将在等待期间保持可见。"
+Start ID,Event Node -> Jump to Node,Start ID,起始 ID
+Jump to another file,Event Node -> Jump to Node,Jump to another file,跳转到另一个文件
+Jump to a start ID of another dialogue file,Event Node -> Jump to Node,Jump to a start ID of another dialogue file,跳转到另一个对话文件的起始 ID
+No repeat,Event Node -> Randomizer node,No repeat,不重复
+"If enabled, the selected option will never be repeated in the next run until all selections have been completed.
+(This doesn't work in the editor preview because the player restarts every time)",Event Node -> Randomizer node,"If enabled, the selected option will never be repeated in the next run until all selections have been completed.
+(This doesn't work in the editor preview because the player restarts every time)","启用后，在所有选项都被选中过之前，下次运行时不会重复选择已选中的选项。
+（此功能在编辑器预览中无效，因为玩家每次都会重新开始）"
+Round-robin,Event Node -> Randomizer node,Round-robin,循环
+"If enabled, the option will be selected based on the order of the options, rather than at random. The probabilities will be ignored.
+(This does not work in the editor preview because the player restarts each time.)",Event Node -> Randomizer node,"If enabled, the option will be selected based on the order of the options, rather than at random. The probabilities will be ignored.
+(This does not work in the editor preview because the player restarts each time.)","启用后，将按照选项的顺序选择选项，而不是随机选择；概率设置将被忽略。
+（此功能在编辑器预览中无效，因为玩家每次都会重新开始。）"
 Write a comment...,Event Node -> Comment Node,Write a comment...,输入注释...
+,,,
