@@ -13,15 +13,15 @@ signal modified(modified: bool)
 ## Emitted when the probability value changes
 signal probability_changed(value: float)
 ## Emitted when the lock toggle state changes
-signal lock_toggled(locked: bool, slot: EditorSproutyDialogsProbabilityContainer)
-## Triggered when the slot is removed
-signal slot_removed(index)
+signal lock_toggled(locked: bool, option: EditorSproutyDialogsProbabilityContainer)
+## Triggered when the option is removed
+signal option_removed(index: int)
 
 ## Error style for the probability value input
 var _input_error_style := preload("res://addons/sprouty_dialogs/editor/theme/input_text_error.tres")
 
-## Probability label to display the slot position index
-@onready var _probability_label: Label = $Header/ProbabilityLabel
+## Option label to display the option position index
+@onready var _option_label: Label = $Header/OptionLabel
 ## Remove button
 @onready var _remove_button: Button = $Header/RemoveButton
 ## Lock toggle to enable or disable the probability value
@@ -29,10 +29,10 @@ var _input_error_style := preload("res://addons/sprouty_dialogs/editor/theme/inp
 ## SpinBox to set the probability value
 @onready var _probability_value: SpinBox = $Field/ProbabilityValue
 
-## Slot position index
-var slot_index: int = 0
+## Option position index
+var option_index: int = 0
 
-## Probability value for the slot (for UndoRedo)
+## Probability value for the option (for UndoRedo)
 var _prob_value: float = 0.0
 ## Flag to check if the probability value was modified (for UndoRedo)
 var _value_modified: bool = false
@@ -55,12 +55,20 @@ func _ready() -> void:
 	_show_remove_button()
 
 
-## Get the probability value for the slot (in the range of 0.0 to 1.0)
+## Update the option position index
+func update_option_index(index: int) -> void:
+	_option_label.text = tr("Option") + " #" + str(index)
+	name = name.split('_')[0] + "_" + str(index)
+	option_index = index
+	_show_remove_button()
+
+
+## Get the probability value for the option (in the range of 0.0 to 1.0)
 func get_probability_value() -> float:
 	return _probability_value.value / 100.0
 
 
-## Set the probability value for the slot (in the range of 0.0 to 1.0)
+## Set the probability value for the option (in the range of 0.0 to 1.0)
 func set_probability_value(value: float) -> void:
 	_prob_value = value * 100.0
 	_probability_value.set_value_no_signal(_prob_value)
@@ -75,6 +83,11 @@ func get_lock_state() -> bool:
 func set_lock_state(enabled: bool) -> void:
 	_lock_toggle.set_pressed_no_signal(enabled)
 	_update_lock_state(enabled)
+
+
+## show or hide the probability field
+func show_probability_field(show: bool) -> void:
+	$Field.visible = show
 
 
 ## Add or remove the error style from the probability value input
@@ -96,7 +109,7 @@ func _on_probability_value_changed(value: float) -> void:
 		probability_changed.emit(_prob_value / 100.0)
 
 		# --- UndoRedo ---------------------------------------------------------
-		undo_redo.create_action("Edit Probability #" + str(slot_index), 1)
+		undo_redo.create_action("Edit Probability #" + str(option_index), 1)
 		undo_redo.add_do_property(self, "_prob_value", _prob_value)
 		undo_redo.add_do_method(_probability_value, "set_value_no_signal", _prob_value)
 		undo_redo.add_undo_property(self, "_prob_value", temp)
@@ -120,8 +133,6 @@ func _on_lock_toggle_toggled(enabled: bool) -> void:
 ## Update the probability input editable state and the lock button icon
 func _update_lock_state(enabled: bool) -> void:
 	_probability_value.editable = enabled
-	var icon_name = "Unlock" if enabled else "Lock"
-	_lock_toggle.icon = get_theme_icon(icon_name, "EditorIcons")
 
 
 ## Handle when the default text box loses focus
@@ -131,19 +142,11 @@ func _on_value_focus_exited() -> void:
 		modified.emit(true)
 
 
-## Update the slot position index
-func update_slot_index(index: int) -> void:
-	_probability_label.text = tr("Probability") + " #" + str(index)
-	name = name.split('_')[0] + "_" + str(index)
-	slot_index = index
-	_show_remove_button()
-
-
-## Remove slot when the remove button is pressed
+## Remove option when the remove button is pressed
 func _on_remove_button_pressed() -> void:
-	slot_removed.emit(slot_index)
+	option_removed.emit(option_index)
 
 
-## Show remove button only when it is not the first slot
+## Show remove button only when it is not the first option
 func _show_remove_button() -> void:
-	_remove_button.visible = slot_index > 1
+	_remove_button.visible = option_index > 1
