@@ -119,7 +119,7 @@ func _on_lock_toggle_toggled(enabled: bool) -> void:
 ## Update the probability input editable state and the lock button icon
 func _update_lock_state(enabled: bool) -> void:
 	_probability_value.editable = enabled
-	var icon_name = "Lock" if enabled else "Unlock"
+	var icon_name = "Unlock" if enabled else "Lock"
 	_lock_toggle.icon = get_theme_icon(icon_name, "EditorIcons")
 
 

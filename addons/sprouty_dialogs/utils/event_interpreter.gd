@@ -41,13 +41,14 @@ signal jump_to_node(
 var node_processors: Dictionary = {
 	"start_node": _process_start,
 	"dialogue_node": _process_dialogue,
-	"condition_node": _process_condition,
 	"options_node": _process_options,
+	"condition_node": _process_condition,
 	"set_variable_node": _process_set_variable,
+	"call_method_node": _process_call_method,
 	"signal_node": _process_signal,
 	"wait_node": _process_wait,
-	"call_method_node": _process_call_method,
-	"jump_to_node": _process_jump_to
+	"jump_to_node": _process_jump_to,
+	"randomizer_node": _process_randomizer,
 }
 ## # If true, will print debug messages to the console
 var print_debug: bool = true
@@ -140,6 +141,44 @@ func _process_options(node_data: Dictionary) -> void:
 		filtered_option_keys,
 		disabled_flags
 	)
+
+
+func _process_randomizer(node_data: Dictionary) -> void:
+	if print_debug: print("[Sprouty Dialogs] Processing randomizer node...")
+
+	var probabilities: Array = node_data.get("probabilities", [])
+	var to_nodes: Array = node_data.get("to_node", [])
+	var slot_count := mini(probabilities.size(), to_nodes.size())
+
+	# Calculate the total probability to support values that do not sum 1.0
+	var total_probability := 0.0
+	var highest_probability := 0.0
+	var highest_probability_index := 0
+	for index in slot_count:
+		var probability := maxf(float(probabilities[index]), 0.0)
+		total_probability += probability
+		if probability > highest_probability:
+			highest_probability = probability
+			highest_probability_index = index
+
+	if slot_count == 0 or total_probability <= 0.0:
+		push_warning("[Sprouty Dialogs] Randomizer Node #" + str(node_data.get("node_index", 0))
+				+ " does not have valid probabilities. Continuing to the first output.")
+		continue_to_node.emit(to_nodes[0] if to_nodes.size() > 0 else "END")
+		return
+
+	# Select a random slot considering its probability
+	var random_value := randf() * total_probability
+	var accumulated_probability := 0.0
+
+	for index in slot_count:
+		accumulated_probability += maxf(float(probabilities[index]), 0.0)
+		if random_value <= accumulated_probability:
+			continue_to_node.emit(to_nodes[index])
+			return
+
+	# Fallback for floating point precision issues: use the most probable slot
+	continue_to_node.emit(to_nodes[highest_probability_index])
 
 
 func _process_condition(node_data: Dictionary) -> void:
