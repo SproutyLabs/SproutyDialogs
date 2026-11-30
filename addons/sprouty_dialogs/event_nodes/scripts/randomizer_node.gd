@@ -34,8 +34,10 @@ func _ready():
 	super()
 	tree_exiting.connect(_on_tree_exiting)
 	_expand_settings_button.toggled.connect(_on_expand_settings_button_toggled)
-	_repeat_toggle.toggled.connect(_on_repeat_button_toggled)
 	_round_robin_toggle.toggled.connect(_on_round_robin_button_toggled)
+	_repeat_toggle.toggled.connect(_on_repeat_button_toggled)
+	_expand_settings_button.button_pressed = false
+	
 	$AddOptionButton.pressed.connect(_on_add_option_button_pressed)
 	$AddOptionButton.icon = get_theme_icon("Add", "EditorIcons")
 	
