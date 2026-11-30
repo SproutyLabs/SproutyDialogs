@@ -13,7 +13,7 @@ signal modified(modified: bool)
 ## Emitted when the probability value changes
 signal probability_changed(value: float)
 ## Emitted when the lock toggle state changes
-signal lock_toggled(locked: bool)
+signal lock_toggled(locked: bool, slot: EditorSproutyDialogsProbabilityContainer)
 ## Triggered when the slot is removed
 signal slot_removed(index)
 
@@ -73,7 +73,8 @@ func get_lock_state() -> bool:
 
 ## Set the lock toggle enabled or disabled
 func set_lock_state(enabled: bool) -> void:
-	_lock_toggle.button_pressed = enabled
+	_lock_toggle.set_pressed_no_signal(enabled)
+	_update_lock_state(enabled)
 
 
 ## Add or remove the error style from the probability value input
@@ -95,7 +96,7 @@ func _on_probability_value_changed(value: float) -> void:
 		probability_changed.emit(_prob_value / 100.0)
 
 		# --- UndoRedo ---------------------------------------------------------
-		undo_redo.create_action("Edit Probability #" + str(slot_index + 1), 1)
+		undo_redo.create_action("Edit Probability #" + str(slot_index), 1)
 		undo_redo.add_do_property(self, "_prob_value", _prob_value)
 		undo_redo.add_do_method(_probability_value, "set_value_no_signal", _prob_value)
 		undo_redo.add_undo_property(self, "_prob_value", temp)
@@ -113,7 +114,7 @@ func _on_probability_value_changed(value: float) -> void:
 ## Handle when the lock toggle is toggled
 func _on_lock_toggle_toggled(enabled: bool) -> void:
 	_update_lock_state(enabled)
-	lock_toggled.emit(enabled)
+	lock_toggled.emit(enabled, self)
 
 
 ## Update the probability input editable state and the lock button icon
@@ -130,19 +131,19 @@ func _on_value_focus_exited() -> void:
 		modified.emit(true)
 
 
-## Update the option position index
-func update_option_index(index: int) -> void:
-	_probability_label.text = tr("Probability") + " #" + str(index + 1)
+## Update the slot position index
+func update_slot_index(index: int) -> void:
+	_probability_label.text = tr("Probability") + " #" + str(index)
 	name = name.split('_')[0] + "_" + str(index)
 	slot_index = index
 	_show_remove_button()
 
 
-## Remove option when the remove button is pressed
+## Remove slot when the remove button is pressed
 func _on_remove_button_pressed() -> void:
 	slot_removed.emit(slot_index)
 
 
-## Show remove button only when it is not the first option
+## Show remove button only when it is not the first slot
 func _show_remove_button() -> void:
-	_remove_button.visible = slot_index
+	_remove_button.visible = slot_index > 1
