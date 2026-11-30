@@ -41,16 +41,24 @@ signal jump_to_node(
 var node_processors: Dictionary = {
 	"start_node": _process_start,
 	"dialogue_node": _process_dialogue,
-	"condition_node": _process_condition,
 	"options_node": _process_options,
+	"condition_node": _process_condition,
 	"set_variable_node": _process_set_variable,
+	"call_method_node": _process_call_method,
 	"signal_node": _process_signal,
 	"wait_node": _process_wait,
-	"call_method_node": _process_call_method,
-	"jump_to_node": _process_jump_to
+	"jump_to_node": _process_jump_to,
+	"randomizer_node": _process_randomizer,
 }
 ## # If true, will print debug messages to the console
 var print_debug: bool = true
+
+## Tracks the options already selected by each randomizer node, grouped by the
+## start ID of the dialogue they belong to.
+var _randomizer_selected_options: Dictionary = {}
+## Tracks the next option index of each randomizer node in round robin mode,
+## grouped by the start ID of the dialogue they belong to.
+var _randomizer_round_robin_index: Dictionary = {}
 
 # Sprouty dialogs manager reference
 @onready var _sprouty_dialogs: SproutyDialogsManager = get_node("/root/SproutyDialogs")
@@ -269,3 +277,84 @@ func _process_jump_to(node_data: Dictionary) -> void:
 		return
 
 	jump_to_node.emit(start_node, target_id, return_node, dialog_data)
+
+
+func _process_randomizer(node_data: Dictionary) -> void:
+	if print_debug: print("[Sprouty Dialogs] Processing randomizer node...")
+
+	var probabilities: Array = node_data.get("probabilities", [])
+	var to_nodes: Array = node_data.get("to_node", [])
+	var round_robin: bool = node_data.get("round_robin", false)
+	var option_count := to_nodes.size()
+	if not round_robin:
+		option_count = mini(probabilities.size(), option_count)
+
+	if option_count == 0:
+		push_warning("[Sprouty Dialogs] Randomizer Node #" + str(node_data.get("node_index", 0))
+				+ " does not have valid options. Continuing to the first output.")
+		continue_to_node.emit(to_nodes[0] if to_nodes.size() > 0 else "END")
+		return
+
+	var no_repeat: bool = node_data.get("no_repeat", false)
+	var node_name := str(node_data.get("node_type", "randomizer_node")) + "_" \
+			+ str(node_data.get("node_index", 0))
+	var start_id := ""
+	if get_parent() and get_parent().has_method("get_start_id"):
+		start_id = get_parent().get_start_id()
+
+	if round_robin:
+		if not _randomizer_round_robin_index.has(start_id):
+			_randomizer_round_robin_index[start_id] = {}
+		var round_robin_options: Dictionary = _randomizer_round_robin_index[start_id]
+		var selected_index := int(round_robin_options.get(node_name, 0)) % option_count
+		round_robin_options[node_name] = (selected_index + 1) % option_count
+		continue_to_node.emit(to_nodes[selected_index])
+		return
+
+	var selected_options: Array = []
+	if no_repeat:
+		if not _randomizer_selected_options.has(start_id):
+			_randomizer_selected_options[start_id] = {}
+		var start_id_options: Dictionary = _randomizer_selected_options[start_id]
+		selected_options = start_id_options.get(node_name, [])
+		if selected_options.size() >= option_count:
+			selected_options.clear()
+	elif _randomizer_selected_options.has(start_id):
+		_randomizer_selected_options[start_id].erase(node_name)
+
+	var available_options: Array[int] = []
+	for index in option_count:
+		if not selected_options.has(index):
+			available_options.append(index)
+
+	var total_probability := 0.0
+	var highest_probability := 0.0
+	var highest_probability_index := available_options[0]
+
+	for index in available_options:
+		var probability := maxf(float(probabilities[index]), 0.0)
+		total_probability += probability
+		if probability > highest_probability:
+			highest_probability = probability
+			highest_probability_index = index
+
+	if total_probability <= 0.0:
+		push_warning("[Sprouty Dialogs] Randomizer Node #" + str(node_data.get("node_index", 0))
+				+ " does not have valid probabilities. Continuing to the first output.")
+
+	var selected_index := highest_probability_index
+
+	if total_probability > 0.0:
+		var random_value := randf() * total_probability
+		var accumulated_probability := 0.0
+		for index in available_options:
+			accumulated_probability += maxf(float(probabilities[index]), 0.0)
+			if random_value <= accumulated_probability:
+				selected_index = index
+				break
+
+	if no_repeat:
+		selected_options.append(selected_index)
+		_randomizer_selected_options[start_id][node_name] = selected_options
+
+	continue_to_node.emit(to_nodes[selected_index])
