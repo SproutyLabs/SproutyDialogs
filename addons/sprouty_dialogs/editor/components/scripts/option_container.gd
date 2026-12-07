@@ -100,7 +100,7 @@ func get_dialogs_text() -> Dictionary:
 	if _translations_enabled:
 		if _default_locale != "":
 			dialogs[_default_locale] = _default_text_box.get_text()
-		dialogs.merge(_translation_boxes.get_translations_text())
+		dialogs.merge(_translation_boxes.get_translations_text(), true)
 	return dialogs
 
 
