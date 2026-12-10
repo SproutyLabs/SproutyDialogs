@@ -17,9 +17,6 @@ extends SproutyDialogsBaseNode
 ## Expand setting button
 @onready var _expand_settings_button: Button = $Settings/Header/ExpandSettingsButton
 
-## First option container
-var _first_option: EditorSproutyDialogsProbabilityContainer
-
 ## Flag to check if the error alert is displaying
 var _displaying_error: bool = false
 ## Error alert to show when the locked probabilities exceed 100%
@@ -42,18 +39,18 @@ func _ready():
 	$AddOptionButton.icon = get_theme_icon("Add", "EditorIcons")
 	
 	# The settings section is the first child, so the options start at index 1
-	var options: Array[EditorSproutyDialogsProbabilityContainer] = []
-	for child in get_children():
-		if child is EditorSproutyDialogsProbabilityContainer:
-			options.append(child)
+	var options := _get_probability_options()
 	if options.is_empty():
-		_first_option = _add_new_option() # Add the first option
+		_add_new_option(false)
 	else:
 		for option in options:
 			option.update_option_index(option.get_index())
 			_setup_option(option)
-		_first_option = options[0]
-		_update_probabilities()
+
+	while _get_probability_options().size() < 2:
+		_add_new_option(false)
+	_update_option_remove_buttons()
+	_update_probabilities()
 	
 	# Configure the ports: input on the settings row, outputs on the options
 	for child in get_children():
@@ -109,15 +106,39 @@ func set_data(dict: Dictionary) -> void:
 
 ## Load probability options from data
 func load_probability_options(probabilities: Array, lock_states: Array) -> void:
+	var options := _get_probability_options()
 	for option in probabilities.size():
 		var prob_container: EditorSproutyDialogsProbabilityContainer
-		if option == 0: # Load the first option
-			prob_container = _first_option
+		if option < options.size():
+			prob_container = options[option]
 		else:
 			prob_container = _add_new_option(false)
+			options.append(prob_container)
 
 		prob_container.set_probability_value(probabilities[option])
 		prob_container.set_lock_state(lock_states[option])
+
+	while options.size() < 2:
+		options.append(_add_new_option(false))
+	_update_option_remove_buttons()
+	_update_probabilities()
+
+
+## Get all probability options in the randomizer node
+func _get_probability_options() -> Array[EditorSproutyDialogsProbabilityContainer]:
+	var options: Array[EditorSproutyDialogsProbabilityContainer] = []
+	for child in get_children():
+		if child is EditorSproutyDialogsProbabilityContainer:
+			options.append(child)
+	return options
+
+
+## Update the visibility of the remove buttons for each option
+func _update_option_remove_buttons() -> void:
+	var options := _get_probability_options()
+	var can_remove_options := options.size() > 2
+	for option in options:
+		option.set_remove_button_visible(can_remove_options and option.option_index > 1)
 
 
 ## Create a new option for the randomizer node
@@ -154,6 +175,7 @@ func _add_new_option(update_probabilities: bool = true) -> EditorSproutyDialogsP
 	
 	# Add slot to connect the option
 	set_slot(option_index, false, 0, Color.WHITE, true, 0, Color.WHITE)
+	_update_option_remove_buttons()
 	if update_probabilities:
 		_update_probabilities()
 	return new_option
@@ -187,6 +209,7 @@ func _add_option_at_index(
 					parent.connect_node(name, option.get_index(),
 						connection["to_node"], connection["to_port"])
 
+	_update_option_remove_buttons()
 	_on_resized() # Resize container vertically
 	if update_probabilities:
 		_update_probabilities()
@@ -194,11 +217,14 @@ func _add_option_at_index(
 
 ## Remove a option at a given index
 func _remove_option(index: int, update_probabilities: bool = true) -> void:
+	if _get_probability_options().size() <= 2:
+		return
+
 	var parent = get_parent()
 	for child in get_children():
 		# Update the following options to the removed one, by moving them upwards
 		if child is EditorSproutyDialogsProbabilityContainer and child.get_index() >= index:
-			child.update_option_index(child.get_index())
+			child.update_option_index(child.get_index() - 1)
 			if parent and parent.has_method("get_node_output_connections"):
 				# Get the connections on next port and move them to current port
 				var next_connections = parent.get_node_output_connections(name, child.get_index())
@@ -211,6 +237,7 @@ func _remove_option(index: int, update_probabilities: bool = true) -> void:
 
 	# Remove the last remaining port
 	set_slot(get_child_count() - 1, false, 0, Color.WHITE, false, 0, Color.WHITE)
+	_update_option_remove_buttons()
 	_on_resized() # Resize container vertically
 	if update_probabilities:
 		_update_probabilities()
@@ -233,6 +260,9 @@ func _on_add_option_button_pressed() -> void:
 
 ## Handle when an option is removed
 func _on_option_removed(index: int) -> void:
+	if _get_probability_options().size() <= 2:
+		return
+
 	var parent = get_parent()
 	var temp_connections = parent.get_node_output_connections(name, index - 1) if parent and parent.has_method("get_node_output_connections") else []
 	var temp_node = get_child(index)
@@ -403,4 +433,4 @@ func _on_round_robin_button_toggled(toggled_on: bool) -> void:
 func _update_probabilities_visibility(visible: bool) -> void:
 	for option in get_children():
 		if option is EditorSproutyDialogsProbabilityContainer:
-			option.show_probability_field(visible)
+			option.set_probability_field_visible(visible)
