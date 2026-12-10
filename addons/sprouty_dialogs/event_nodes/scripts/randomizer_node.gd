@@ -10,8 +10,8 @@ extends SproutyDialogsBaseNode
 ## Probability container template
 @onready var _probability_scene := preload("res://addons/sprouty_dialogs/editor/components/probability_container.tscn")
 
-## Repeat toggle button
-@onready var _repeat_toggle: CheckButton = $Settings/Content/RepeatToggle
+## Repetitions value spin box
+@onready var _repetitions_value: SpinBox = $Settings/Content/Repetitions/RepetitionsValue
 ## Round-robin toggle button
 @onready var _round_robin_toggle: CheckButton = $Settings/Content/RoundRobinToggle
 ## Expand setting button
@@ -26,13 +26,16 @@ var _probability_error_alert: EditorSproutyDialogsAlert
 var _collapse_up_icon = preload("res://addons/sprouty_dialogs/editor/icons/interactable/collapse-up.svg")
 var _collapse_down_icon = preload("res://addons/sprouty_dialogs/editor/icons/interactable/collapse-down.svg")
 
+## Repetitions for the randomizer node (for UndoRedo)
+var _repetitions: float = -1.0
+
 
 func _ready():
 	super()
 	tree_exiting.connect(_on_tree_exiting)
 	_expand_settings_button.toggled.connect(_on_expand_settings_button_toggled)
+	_repetitions_value.value_changed.connect(_on_repetitions_value_changed)
 	_round_robin_toggle.toggled.connect(_on_round_robin_button_toggled)
-	_repeat_toggle.toggled.connect(_on_repeat_button_toggled)
 	_expand_settings_button.button_pressed = false
 	
 	$AddOptionButton.pressed.connect(_on_add_option_button_pressed)
@@ -70,7 +73,7 @@ func get_data() -> Dictionary:
 		"node_index": node_index,
 		"probabilities": [],
 		"lock_states": [],
-		"no_repeat": _repeat_toggle.button_pressed,
+		"repetitions": _repetitions_value.value,
 		"round_robin": _round_robin_toggle.button_pressed,
 		"settings_expanded": _expand_settings_button.button_pressed,
 		"to_node": to_nodes,
@@ -98,8 +101,8 @@ func set_data(dict: Dictionary) -> void:
 
 	load_probability_options(dict["probabilities"], dict["lock_states"])
 	_expand_settings_button.button_pressed = dict.get("settings_expanded", false)
-	_repeat_toggle.button_pressed = dict.get("no_repeat", false)
 	_round_robin_toggle.button_pressed = dict.get("round_robin", false)
+	_repetitions_value.value = dict.get("repetitions", -1)
 
 #endregion
 
@@ -398,14 +401,19 @@ func _on_expand_settings_button_toggled(toggled_on: bool) -> void:
 	_on_resized()
 
 
-## Handle when the repeat button is toggled
-func _on_repeat_button_toggled(toggled_on: bool) -> void:
+## Handle when the repetitions value is changed
+func _on_repetitions_value_changed(value: float) -> void:
+	value = max(value, -1.0) # Ensure the value is not less than -1
+	if _repetitions == value:
+		return
+	var temp = _repetitions
+	_repetitions = value
 	modified.emit(true)
 
 	# --- UndoRedo ---------------------------------------------------------
-	undo_redo.create_action("Toggle Randomizer Repeat")
-	undo_redo.add_do_method(_repeat_toggle, "set_pressed_no_signal", toggled_on)
-	undo_redo.add_undo_method(_repeat_toggle, "set_pressed_no_signal", not toggled_on)
+	undo_redo.create_action("Edit Randomizer Repetitions")
+	undo_redo.add_do_property(self, "_repetitions_value", value)
+	undo_redo.add_undo_property(self, "_repetitions_value", temp)
 	undo_redo.add_do_method(self, "emit_signal", "modified", true)
 	undo_redo.add_undo_method(self, "emit_signal", "modified", false)
 	undo_redo.commit_action(false)
