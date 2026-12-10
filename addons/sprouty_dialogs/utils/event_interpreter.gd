@@ -56,6 +56,8 @@ var print_debug: bool = true
 ## Tracks the last option selected by each randomizer node,
 ## grouped by the start ID of the dialogue they belong to.
 var _randomizer_last_index: Dictionary = {}
+## Tracks consecutive repetitions of the last option selected by each randomizer node.
+var _randomizer_repetition_count: Dictionary = {}
 
 # Sprouty dialogs manager reference
 @onready var _sprouty_dialogs: SproutyDialogsManager = get_node("/root/SproutyDialogs")
@@ -292,7 +294,7 @@ func _process_randomizer(node_data: Dictionary) -> void:
 		continue_to_node.emit(to_nodes[0] if to_nodes.size() > 0 else "END")
 		return
 
-	var no_repeat: bool = node_data.get("no_repeat", false)
+	var repetitions: int = int(node_data.get("repetitions", -1))
 	var node_name := str(node_data.get("node_type", "randomizer_node")) + "_" \
 			+ str(node_data.get("node_index", 0))
 	var start_id := ""
@@ -305,18 +307,24 @@ func _process_randomizer(node_data: Dictionary) -> void:
 	var last_indices: Dictionary = _randomizer_last_index[start_id]
 	var has_last_index: bool = last_indices.has(node_name)
 	var last_index: int = int(last_indices.get(node_name, -1))
+	if not _randomizer_repetition_count.has(start_id):
+		_randomizer_repetition_count[start_id] = {}
+	var repetition_counts: Dictionary = _randomizer_repetition_count[start_id]
+	var repetition_count: int = int(repetition_counts.get(node_name, 0))
 
 	# If round robin is enabled, select the next option in a circular manner
 	if round_robin:
 		var selected_index := (last_index + 1) % option_count
+		repetition_counts[node_name] = 0
 		last_indices[node_name] = selected_index
 		continue_to_node.emit(to_nodes[selected_index])
 		return
 
-	# If no_repeat is enabled, filter out the last selected index from the available options
+	# Once the repetition limit is reached, filter out the last selected option
 	var available_options: Array[int] = []
 	for index in option_count:
-		if not no_repeat or not has_last_index or index != last_index:
+		if repetitions < 0 or not has_last_index or index != last_index \
+				or repetition_count < repetitions:
 			available_options.append(index)
 	if available_options.is_empty():
 		available_options.append_array(range(option_count))
@@ -340,5 +348,10 @@ func _process_randomizer(node_data: Dictionary) -> void:
 			selected_index = index
 			break
 
+	# Update the last selected index and repetition count
+	if has_last_index and selected_index == last_index:
+		repetition_counts[node_name] = repetition_count + 1
+	else:
+		repetition_counts[node_name] = 0
 	last_indices[node_name] = selected_index
 	continue_to_node.emit(to_nodes[selected_index])
