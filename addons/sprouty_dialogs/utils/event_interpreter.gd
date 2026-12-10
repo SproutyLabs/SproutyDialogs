@@ -286,9 +286,9 @@ func _process_randomizer(node_data: Dictionary) -> void:
 	if not round_robin:
 		option_count = mini(probabilities.size(), option_count)
 
-	if option_count == 0:
+	if option_count < 2:
 		push_warning("[Sprouty Dialogs] Randomizer Node #" + str(node_data.get("node_index", 0))
-				+ " does not have valid options. Continuing to the first output.")
+				+ " does not have enough options (at least 2). Continuing to the first output.")
 		continue_to_node.emit(to_nodes[0] if to_nodes.size() > 0 else "END")
 		return
 

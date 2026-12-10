@@ -52,7 +52,7 @@ func _ready() -> void:
 
 	_remove_button.pressed.connect(_on_remove_button_pressed)
 	_remove_button.icon = get_theme_icon("Remove", "EditorIcons")
-	_show_remove_button()
+	_update_remove_button_visibility()
 
 
 ## Update the option position index
@@ -60,7 +60,7 @@ func update_option_index(index: int) -> void:
 	_option_label.text = tr("Option") + " #" + str(index)
 	name = name.split('_')[0] + "_" + str(index)
 	option_index = index
-	_show_remove_button()
+	_update_remove_button_visibility()
 
 
 ## Get the probability value for the option (in the range of 0.0 to 1.0)
@@ -85,9 +85,14 @@ func set_lock_state(enabled: bool) -> void:
 	_update_lock_state(enabled)
 
 
-## show or hide the probability field
-func show_probability_field(show: bool) -> void:
-	$Field.visible = show
+## Set the visibility of the probability field
+func set_probability_field_visible(visible: bool) -> void:
+	$Field.visible = visible
+
+
+## Set the visibility of the remove button
+func set_remove_button_visible(visible: bool) -> void:
+	_remove_button.visible = visible
 
 
 ## Add or remove the error style from the probability value input
@@ -148,5 +153,5 @@ func _on_remove_button_pressed() -> void:
 
 
 ## Show remove button only when it is not the first option
-func _show_remove_button() -> void:
+func _update_remove_button_visibility() -> void:
 	_remove_button.visible = option_index > 1
