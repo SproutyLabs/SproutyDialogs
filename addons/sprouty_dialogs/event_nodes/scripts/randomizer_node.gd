@@ -294,6 +294,7 @@ func _update_probabilities() -> void:
 				unlocked_options.append(option)
 
 	# Locked options cannot exceed the total probability
+	# The 0.001 is to account for floating point precision errors
 	if locked_sum > 100.0 + 0.001:
 		_show_probability_error(options)
 		return
@@ -305,7 +306,7 @@ func _update_probabilities() -> void:
 		return
 
 	# Distribute the remaining probability equally between the unlocked options
-	var remaining := 100.0 - locked_sum
+	var remaining: float = max(100.0 - locked_sum, 0.0)
 	var per_option := remaining / unlocked_options.size()
 	var assigned := 0.0
 
