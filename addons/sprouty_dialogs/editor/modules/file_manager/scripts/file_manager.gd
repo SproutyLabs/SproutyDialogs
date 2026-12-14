@@ -381,9 +381,10 @@ func save_file(index: int = _file_list.get_current_index(), path: String = "") -
 		dialogue_changed.emit(data)
 
 		# Set the CSV file path if exists
-		if SproutyDialogsFileUtils.check_valid_extension(_csv_file_field.get_value(), ["*.csv"]) \
-				and FileAccess.file_exists(_csv_file_field.get_value()):
-			data.csv_file = SproutyDialogsReferenceUtils.create_reference_from_path(_csv_file_field.get_value())
+		var own_csv_path: String = file_metadata["csv_file"]
+		if SproutyDialogsFileUtils.check_valid_extension(own_csv_path, ["*.csv"]) \
+				and FileAccess.file_exists(own_csv_path):
+			data.csv_file = SproutyDialogsReferenceUtils.create_reference_from_path(own_csv_path)
 		
 		file_metadata["data"] = data
 
