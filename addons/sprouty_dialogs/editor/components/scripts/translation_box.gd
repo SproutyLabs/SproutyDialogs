@@ -38,6 +38,9 @@ var undo_redo: EditorUndoRedoManager
 
 
 func _ready():
+	_update_labels()
+	set_text(_translation_text)
+
 	if _text_box is EditorSproutyDialogsExpandableTextBox:
 		_text_box.open_text_editor.connect(open_text_editor.emit)
 		_text_box.update_text_editor.connect(update_text_editor.emit)
@@ -50,6 +53,8 @@ func _ready():
 
 ## Returns the text from the text box
 func get_text() -> String:
+	if not is_node_ready():
+		return _translation_text
 	if _text_box is EditorSproutyDialogsExpandableTextBox:
 		return _text_box.get_text()
 	else:
@@ -61,12 +66,14 @@ func set_text(text: String) -> void:
 	if text == "EMPTY":
 		text = "" # Empty translations
 	
+	_translation_text = text
+	if not is_node_ready():
+		return
+		
 	if _text_box is EditorSproutyDialogsExpandableTextBox:
 		_text_box.set_text(text)
-		_translation_text = text
 	else:
 		_text_box.text = text
-		_translation_text = text
 
 
 ## Returns the locale code
@@ -77,8 +84,14 @@ func get_locale() -> String:
 ## Set the locale code and update the labels
 func set_locale(locale: String) -> void:
 	_locale_code = locale
-	_code_label.text = "(" + locale + ")"
-	_language_label.text = TranslationServer.get_locale_name(locale)
+	if is_node_ready():
+		_update_labels()
+
+
+## Update the labels with the current locale code and language name
+func _update_labels() -> void:
+	_code_label.text = "(" + _locale_code + ")"
+	_language_label.text = TranslationServer.get_locale_name(_locale_code)
 	_language_label.get_parent().tooltip_text = _language_label.text
 
 
@@ -91,13 +104,13 @@ func _on_expandable_box_text_changed(new_text: String = "") -> void:
 	
 		# --- UndoRedo ---------------------------------------------------------
 		undo_redo.create_action("Edit Translation Text (" + get_locale() + ")", 1)
-		undo_redo.add_do_property(self , "_translation_text", _translation_text)
+		undo_redo.add_do_property(self, "_translation_text", _translation_text)
 		undo_redo.add_do_method(_text_box, "set_text", _translation_text)
-		undo_redo.add_undo_property(self , "_translation_text", temp)
+		undo_redo.add_undo_property(self, "_translation_text", temp)
 		undo_redo.add_undo_method(_text_box, "set_text", temp)
 
-		undo_redo.add_do_method(self , "emit_signal", "modified", true)
-		undo_redo.add_undo_method(self , "emit_signal", "modified", false)
+		undo_redo.add_do_method(self, "emit_signal", "modified", true)
+		undo_redo.add_undo_method(self, "emit_signal", "modified", false)
 		undo_redo.commit_action(false)
 		# ----------------------------------------------------------------------
 
@@ -111,13 +124,13 @@ func _on_text_changed(new_text: String = "") -> void:
 	
 		# --- UndoRedo ---------------------------------------------------------
 		undo_redo.create_action("Edit Translation Text (" + get_locale() + ")", 1)
-		undo_redo.add_do_property(self , "_translation_text", _translation_text)
+		undo_redo.add_do_property(self, "_translation_text", _translation_text)
 		undo_redo.add_do_property(_text_box, "text", _translation_text)
-		undo_redo.add_undo_property(self , "_translation_text", temp)
+		undo_redo.add_undo_property(self, "_translation_text", temp)
 		undo_redo.add_undo_property(_text_box, "text", temp)
 
-		undo_redo.add_do_method(self , "emit_signal", "modified", true)
-		undo_redo.add_undo_method(self , "emit_signal", "modified", false)
+		undo_redo.add_do_method(self, "emit_signal", "modified", true)
+		undo_redo.add_undo_method(self, "emit_signal", "modified", false)
 		undo_redo.commit_action(false)
 		# ----------------------------------------------------------------------
 

@@ -76,7 +76,7 @@ func set_translation_boxes(locales: Array) -> void:
 			box = _translation_box.instantiate()
 		else:
 			box = _translation_line.instantiate()
-		box.ready.connect(box.set_locale.bind(locale))
+		box.set_locale(locale)
 		_text_boxes.add_child(box)
 		box.undo_redo = undo_redo
 		box.open_text_editor.connect(open_text_editor.emit)
