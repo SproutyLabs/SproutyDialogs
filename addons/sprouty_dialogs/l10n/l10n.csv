@@ -522,15 +522,21 @@ Otherwise, the dialog box will remain visible while waiting.","如果为真，�
 Start ID,Event Node -> Jump to Node,Start ID,起始 ID
 Jump to another file,Event Node -> Jump to Node,Jump to another file,跳转到另一个文件
 Jump to a start ID of another dialogue file,Event Node -> Jump to Node,Jump to a start ID of another dialogue file,跳转到另一个对话文件的起始 ID
-No repeat,Event Node -> Randomizer node,No repeat,不重复
-"If enabled, the selected option will never be repeated in the next run until all selections have been completed.
-(This doesn't work in the editor preview because the player restarts every time)",Event Node -> Randomizer node,"If enabled, the selected option will never be repeated in the next run until all selections have been completed.
-(This doesn't work in the editor preview because the player restarts every time)","启用后，在所有选项都被选中过之前，下次运行时不会重复选择已选中的选项。
-（此功能在编辑器预览中无效，因为玩家每次都会重新开始）"
+Repetitions,Event Node -> Randomizer node,Repetitions,连续重复次数
+"Consecutive repetitions allowed.
+- If the value is -1, options may be repeated consecutively.
+- If it's 0, no option will be repeated consecutively.
+- If it's 1 or greater, options may be repeated consecutively up to the specified number.
+(This does not work in the editor preview because the player restarts each time.)",Event Node -> Randomizer node,"Consecutive repetitions allowed.
+- If the value is -1, options may be repeated consecutively.
+- If it's 0, no option will be repeated consecutively.
+- If it's 1 or greater, options may be repeated consecutively up to the specified number.
+(This does not work in the editor preview because the player restarts each time.)","允许连续重复。
+- 如果值为 -1，选项可以连续重复。
+- 如果值为 0，选项不会连续重复。
+- 如果值大于或等于 1，选项最多可连续重复指定次数。
+（由于每次都会重新启动玩家，此功能在编辑器预览中无效。）"
 Round-robin,Event Node -> Randomizer node,Round-robin,循环
-"If enabled, the option will be selected based on the order of the options, rather than at random. The probabilities will be ignored.
-(This does not work in the editor preview because the player restarts each time.)",Event Node -> Randomizer node,"If enabled, the option will be selected based on the order of the options, rather than at random. The probabilities will be ignored.
-(This does not work in the editor preview because the player restarts each time.)","启用后，将按照选项的顺序选择选项，而不是随机选择；概率设置将被忽略。
-（此功能在编辑器预览中无效，因为玩家每次都会重新开始。）"
+"If enabled, options will be selected in order rather than at random. Probabilities will be ignored.",Event Node -> Randomizer node,"If enabled, options will be selected in order rather than at random. Probabilities will be ignored.","如果启用，将按顺序而非随机方式选择选项。概率设置将被忽略。"
 Write a comment...,Event Node -> Comment Node,Write a comment...,输入注释...
 ,,,
