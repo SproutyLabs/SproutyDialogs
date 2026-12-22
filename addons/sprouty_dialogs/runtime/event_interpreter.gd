@@ -53,12 +53,6 @@ var node_processors: Dictionary = {
 ## # If true, will print debug messages to the console
 var print_debug: bool = true
 
-## Tracks the last option selected by each randomizer node,
-## grouped by the start ID of the dialogue they belong to.
-var _randomizer_last_index: Dictionary = {}
-## Tracks consecutive repetitions of the last option selected by each randomizer node.
-var _randomizer_repetition_count: Dictionary = {}
-
 # Sprouty dialogs manager reference
 @onready var _sprouty_dialogs: SproutyDialogsManager = get_node("/root/SproutyDialogs")
 
@@ -216,16 +210,21 @@ func _process_signal(node_data: Dictionary) -> void:
 
 func _process_wait(node_data: Dictionary) -> void:
 	if print_debug: print("[Sprouty Dialogs] Processing wait node...")
+	var close_dialog: bool = node_data.get("close_dialog", false)
+	var wait_time: float = node_data.get("wait_time", 0.0)
+	get_parent().wait_started.emit(wait_time, close_dialog)
+
 	var dialog_box = get_parent().get_current_dialog_box()
 
 	if dialog_box != null:
-		if node_data.get("close_dialog", false): # Close the dialog box
+		if close_dialog: # Close the dialog box
 			dialog_box.stop_dialog(true)
 		else: # Stop the dialog, but keeps the dialog box visible
 			dialog_box.stop_dialog()
 			dialog_box.show()
 	
-	await get_tree().create_timer(node_data.wait_time).timeout
+	await get_tree().create_timer(wait_time).timeout
+	get_parent().wait_ended.emit()
 	continue_to_node.emit(node_data.to_node[0])
 
 
@@ -302,21 +301,15 @@ func _process_randomizer(node_data: Dictionary) -> void:
 		start_id = get_parent().get_start_id()
 
 	# Track the last selected index for this randomizer node and start ID
-	if not _randomizer_last_index.has(start_id):
-		_randomizer_last_index[start_id] = {}
-	var last_indices: Dictionary = _randomizer_last_index[start_id]
-	var has_last_index: bool = last_indices.has(node_name)
-	var last_index: int = int(last_indices.get(node_name, -1))
-	if not _randomizer_repetition_count.has(start_id):
-		_randomizer_repetition_count[start_id] = {}
-	var repetition_counts: Dictionary = _randomizer_repetition_count[start_id]
-	var repetition_count: int = int(repetition_counts.get(node_name, 0))
+	var last_index: int = get_parent().get_randomizer_last_index(start_id, node_name)
+	var has_last_index: bool = last_index >= 0
+	var repetition_count: int = get_parent().get_randomizer_repetition_count(start_id, node_name)
 
 	# If round robin is enabled, select the next option in a circular manner
 	if round_robin:
 		var selected_index := (last_index + 1) % option_count
-		repetition_counts[node_name] = 0
-		last_indices[node_name] = selected_index
+		get_parent().set_randomizer_repetition_count(start_id, node_name, 0)
+		get_parent().set_randomizer_last_index(start_id, node_name, selected_index)
 		continue_to_node.emit(to_nodes[selected_index])
 		return
 
@@ -350,8 +343,10 @@ func _process_randomizer(node_data: Dictionary) -> void:
 
 	# Update the last selected index and repetition count
 	if has_last_index and selected_index == last_index:
-		repetition_counts[node_name] = repetition_count + 1
+		get_parent().set_randomizer_repetition_count(
+			start_id, node_name, repetition_count + 1
+		)
 	else:
-		repetition_counts[node_name] = 0
-	last_indices[node_name] = selected_index
+		get_parent().set_randomizer_repetition_count(start_id, node_name, 0)
+	get_parent().set_randomizer_last_index(start_id, node_name, selected_index)
 	continue_to_node.emit(to_nodes[selected_index])
