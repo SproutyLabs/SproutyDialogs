@@ -63,6 +63,10 @@ var _dialog_data: SproutyDialogsDialogueData
 var _start_id: String = ""
 ## Start IDs of the current dialogue data.
 var _starts_ids: Array[String] = []
+## Tracks the last option selected by each randomizer node, grouped by start ID.
+var _randomizer_last_index: Dictionary = {}
+## Tracks consecutive repetitions of the last option selected by each randomizer node.
+var _randomizer_repetition_count: Dictionary = {}
 
 ## Dialog interpreter instance to process the dialog nodes.
 var _dialog_interpreter: SproutyDialogsEventInterpreter
@@ -322,6 +326,34 @@ func get_current_dialog_box() -> Node:
 	if dialog_box_getter.is_valid():
 		return dialog_box_getter.call()
 	return null
+
+
+## Returns the last selected indices tracked by randomizer nodes.
+func get_randomizer_last_index(start_id: String, node_name: String) -> int:
+	var last_indices: Dictionary = _randomizer_last_index.get(start_id, {})
+	return int(last_indices.get(node_name, -1))
+
+
+## Returns the repetition counts tracked by randomizer nodes.
+func get_randomizer_repetition_count(start_id: String, node_name: String) -> int:
+	var repetition_counts: Dictionary = _randomizer_repetition_count.get(start_id, {})
+	return int(repetition_counts.get(node_name, 0))
+
+
+## Updates the last selected indices tracked by randomizer nodes.
+func set_randomizer_last_index(start_id: String, node_name: String, index: int) -> void:
+	if not _randomizer_last_index.has(start_id):
+		_randomizer_last_index[start_id] = {}
+	var last_indices: Dictionary = _randomizer_last_index[start_id]
+	last_indices[node_name] = index
+
+
+## Updates the repetition counts tracked by randomizer nodes.
+func set_randomizer_repetition_count(start_id: String, node_name: String, count: int) -> void:
+	if not _randomizer_repetition_count.has(start_id):
+		_randomizer_repetition_count[start_id] = {}
+	var repetition_counts: Dictionary = _randomizer_repetition_count[start_id]
+	repetition_counts[node_name] = count
 
 #endregion
 
