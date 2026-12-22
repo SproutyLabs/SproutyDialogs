@@ -40,6 +40,7 @@ func _ready():
 	
 	$AddOptionButton.pressed.connect(_on_add_option_button_pressed)
 	$AddOptionButton.icon = get_theme_icon("Add", "EditorIcons")
+	_on_expand_settings_button_toggled(_expand_settings_button.button_pressed)
 	
 	# The settings section is the first child, so the options start at index 1
 	var options := _get_probability_options()
@@ -181,6 +182,8 @@ func _add_new_option(update_probabilities: bool = true) -> EditorSproutyDialogsP
 	_update_option_remove_buttons()
 	if update_probabilities:
 		_update_probabilities()
+	if _round_robin_toggle.button_pressed:
+		_update_probabilities_visibility(false)
 	return new_option
 
 
